@@ -12,13 +12,11 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     concurrency:
-      group: build-gh-pages
+      group: build-gh-pages-${{ github.ref }}
       cancel-in-progress: true
 
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -27,19 +25,19 @@ jobs:
 
       - uses: actions/cache@v4
         with:
-          path: |
-            .nuxt
-            .output
-          key: ${{ runner.os }}-nuxt-${{ hashFiles('package-lock.json') }}
+          path: .nuxt
+          key: ${{ runner.os }}-nuxt-${{ hashFiles('package-lock.json', 'nuxt.config.*', 'package.json') }}
           restore-keys: |
             ${{ runner.os }}-nuxt-
 
       - run: npm ci
 
-      - name: Copy CNAME from repository root
+      - name: Prepare public assets
         run: |
-          cp CNAME ./public/CNAME
-          echo "[√] CNAME copied"
+          mkdir -p public
+          cp CNAME public/CNAME
+          touch public/.nojekyll
+          echo "[√] CNAME and .nojekyll copied"
 
       - run: npx nuxt generate
 
